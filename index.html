@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost & Found Campus — Sistem Informasi Barang Hilang & Temuan</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">🔎 Lost & Found Campus</div>
+        <nav>
+            <a href="#beranda">Beranda</a>
+            <a href="#barang" id="navBarang" hidden>Daftar Barang</a>
+            <a href="#lapor" id="navLapor">Lapor Barang</a>
+            <span id="roleBadge" class="role-badge role-pelapor">Mode: Pelapor / Mahasiswa</span>
+            <button type="button" id="btnAuthAction" class="btn-nav-auth">🔐 Login Admin</button>
+        </nav>
+    </header>
+
+    <section class="hero" id="beranda">
+        <div class="hero-content">
+            <p class="small-title">LOST & FOUND CAMPUS</p>
+            <h1 id="heroTitle">Barang Hilang?<br>Laporkan di Sini!</h1>
+            <p id="heroDesc">
+                Platform pelaporan barang hilang dan temuan di lingkungan kampus.
+                Isi formulir di bawah untuk mengirim laporan langsung ke Administrator kampus.
+            </p>
+            <div class="hero-actions">
+                <a href="#lapor" class="btn-primary">+ Buat Laporan Baru</a>
+                <a href="#barang" class="btn-outline-light" id="heroBtnBarang" hidden>Lihat Daftar Barang</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- STATISTIK HANYA UNTUK ADMIN -->
+    <div class="stats-bar" id="statsBar" hidden>
+        <div class="stat-card">
+            <div class="stat-label">Total Laporan</div>
+            <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Barang Hilang</div>
+            <div class="stat-value" id="statHilang" style="color: #c25e00;">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Barang Temuan</div>
+            <div class="stat-value" id="statTemuan" style="color: #18794e;">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Sudah Dikembalikan</div>
+            <div class="stat-value" id="statSelesai" style="color: #3730a3;">0</div>
+        </div>
+    </div>
+
+    <main>
+        <!-- PANEL KHUSUS ADMIN -->
+        <section class="container" id="adminPanel" hidden>
+            <div class="admin-banner">
+                <div>
+                    <h3>🛡️ Panel Kontrol Administrator Kampus</h3>
+                    <p>Anda masuk sebagai <strong>Admin</strong>. Hanya Anda yang dapat melihat seluruh riwayat laporan, mengubah status selesai, menghapus laporan, dan mengelola cadangan data.</p>
+                </div>
+                <div class="data-tools">
+                    <button type="button" class="btn-tool" id="btnExport">⬇ Unduh JSON</button>
+                    <button type="button" class="btn-tool" id="btnResetSample">↻ Reset Data Contoh</button>
+                    <button type="button" class="btn-tool btn-danger-outline" id="btnClearAll">🗑 Hapus Semua Data</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DAFTAR BARANG (HANYA TAMPIL UNTUK ADMIN) -->
+        <section class="container" id="barang" hidden>
+            <div class="section-header">
+                <div>
+                    <h2>Daftar Laporan Masuk (Khusus Admin)</h2>
+                    <p class="subtitle">Lihat semua laporan sebelumnya maupun terbaru, verifikasi barang dikembalikan (Tandai Selesai), atau hapus laporan.</p>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" id="searchInput" placeholder="Cari nama barang, lokasi, pelapor, atau deskripsi...">
+                <select id="kategoriFilter">
+                    <option value="Semua">Semua Kategori</option>
+                    <option value="Elektronik">Elektronik</option>
+                    <option value="Aksesoris">Aksesoris</option>
+                    <option value="Alat Tulis">Alat Tulis</option>
+                    <option value="Dokumen">Dokumen</option>
+                    <option value="Lainnya">Lainnya</option>
+                </select>
+            </div>
+
+            <div class="filter-tabs">
+                <button type="button" class="filter-btn active" data-filter="Semua">Semua Laporan</button>
+                <button type="button" class="filter-btn" data-filter="Hilang">Barang Hilang</button>
+                <button type="button" class="filter-btn" data-filter="Temuan">Barang Temuan</button>
+                <button type="button" class="filter-btn" data-filter="Selesai">Sudah Selesai</button>
+            </div>
+
+            <div id="daftarBarang" class="barang-grid"></div>
+
+            <div id="emptyMessage" class="empty-state" hidden>
+                Tidak ada laporan barang yang sesuai dengan pencarian atau filter saat ini.
+            </div>
+        </section>
+
+        <!-- FORMULIR LAPORAN (UTAMA UNTUK PELAPOR) -->
+        <section class="container" id="lapor">
+            <div class="form-card">
+                <h2>Laporkan Barang</h2>
+                <p class="subtitle">Isi data barang yang ingin Anda laporkan. Data akan langsung diteruskan secara pribadi kepada Administrator kampus.</p>
+
+                <!-- Pesan sukses khusus pelapor setelah kirim laporan -->
+                <div class="submit-success-box" id="submitSuccessBox" hidden>
+                    <div>
+                        <h4>✓ Laporan Anda Berhasil Terkirim!</h4>
+                        <p id="submitSuccessText">Terima kasih. Laporan telah tersimpan dan hanya dapat dilihat serta ditindaklanjuti oleh Administrator kampus.</p>
+                    </div>
+                    <button type="button" class="btn-sm" id="btnCloseSuccess" style="flex: 0 0 auto;">Tutup</button>
+                </div>
+
+                <form id="barangForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="type">Jenis Laporan *</label>
+                            <select id="type" name="type" required>
+                                <option value="">Pilih jenis laporan</option>
+                                <option value="Hilang">Barang Hilang</option>
+                                <option value="Temuan">Barang Ditemukan</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nama">Nama Barang *</label>
+                            <input id="nama" name="nama" type="text" placeholder="Contoh: Dompet kulit hitam" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="kategori">Kategori *</label>
+                            <select id="kategori" name="kategori" required>
+                                <option value="">Pilih kategori</option>
+                                <option value="Elektronik">Elektronik</option>
+                                <option value="Aksesoris">Aksesoris</option>
+                                <option value="Alat Tulis">Alat Tulis</option>
+                                <option value="Dokumen">Dokumen</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="lokasi">Lokasi Kejadian *</label>
+                            <input id="lokasi" name="lokasi" type="text" placeholder="Contoh: Perpustakaan Lt. 2" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tanggal">Tanggal *</label>
+                            <input id="tanggal" name="tanggal" type="date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="kontak">Nama & Kontak Pelapor (WA / IG) *</label>
+                            <input id="kontak" name="kontak" type="text" placeholder="Contoh: Andi - 081234567890" required>
+                        </div>
+
+                        <div class="form-group full">
+                            <label>Foto Barang (Live Kamera atau Pilih File)</label>
+                            <div class="photo-upload-box">
+                                <div class="camera-controls">
+                                    <button type="button" class="btn-cam" id="openCameraBtn">📷 Buka Live Kamera</button>
+                                    <label for="fotoInput" class="btn-file-label">📁 Pilih dari Galeri / File</label>
+                                    <input id="fotoInput" type="file" accept="image/*" hidden>
+                                </div>
+
+                                <div class="live-camera-wrap" id="liveCameraWrap" hidden>
+                                    <video id="cameraVideo" autoplay playsinline></video>
+                                    <div class="live-camera-actions">
+                                        <button type="button" class="btn-capture" id="captureBtn">📸 Jepret Foto</button>
+                                        <button type="button" class="btn-switch-cam" id="switchCameraBtn">🔄 Ganti Kamera</button>
+                                        <button type="button" class="btn-close-cam" id="closeCameraBtn">✕ Tutup Kamera</button>
+                                    </div>
+                                </div>
+
+                                <div class="photo-preview-wrap" id="photoPreviewWrap" hidden>
+                                    <img id="photoPreview" alt="Pratinjau foto barang">
+                                    <button type="button" class="btn-remove-photo" id="removePhotoBtn">✕ Hapus Foto</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="deskripsi">Deskripsi & Ciri-ciri Barang</label>
+                            <textarea id="deskripsi" name="deskripsi" placeholder="Tuliskan warna, merek, stiker, atau ciri khusus lainnya..."></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Kirim Laporan Barang</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL LOGIN ADMIN -->
+    <div class="modal-backdrop" id="loginModal">
+        <div class="modal-box" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 style="color: var(--primary);">🔐 Login Administrator</h3>
+                <button type="button" class="modal-close" id="closeLoginModal">&times;</button>
+            </div>
+            <form id="adminLoginForm">
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="adminUser">Username Admin</label>
+                    <input type="text" id="adminUser" placeholder="Masukkan username" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="adminPass">Password</label>
+                    <input type="password" id="adminPass" placeholder="Masukkan password" required>
+                </div>
+                <p id="loginError" class="login-error" hidden>Username atau password salah!</p>
+                <div class="modal-footer">
+                    <button type="button" class="btn-sm" id="cancelLoginBtn">Batal</button>
+                    <button type="submit" class="btn-primary" style="background: var(--primary); color: white;">Masuk sebagai Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL -->
+    <div class="modal-backdrop" id="detailModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modalTitle" style="color: var(--primary);">Detail Barang</h3>
+                <button type="button" class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-sm" id="copyKontakBtn">📋 Salin Kontak</button>
+                <button type="button" class="btn-primary" style="background: var(--primary); color: white;" id="closeModalBtn">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <footer>
+        © 2026 Lost & Found Campus | Sistem Informasi Barang Kampus
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
